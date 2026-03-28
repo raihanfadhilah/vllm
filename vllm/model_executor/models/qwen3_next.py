@@ -1181,11 +1181,10 @@ class Qwen3NextGatedDeltaNet(nn.Module, MambaBase):
                 )
                 # Pre-copy state at block boundaries so the kernel
                 # reads the correct initial state from the output block.
-                boundary_mask = input_indices != output_indices
-                if boundary_mask.any():
-                    ssm_state[output_indices[boundary_mask]] = ssm_state[
-                        input_indices[boundary_mask]
-                    ]
+                # Always copy unconditionally — when indices match it's a
+                # harmless no-op, and this avoids GPU→CPU sync (.any())
+                # which is illegal during CUDAGraph capture.
+                ssm_state[output_indices] = ssm_state[input_indices]
                 core_attn_out_non_spec, last_recurrent_state = (
                     fused_recurrent_gated_delta_rule(
                         q=query_non_spec,
