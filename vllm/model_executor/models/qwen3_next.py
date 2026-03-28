@@ -911,8 +911,10 @@ class Qwen3NextGatedDeltaNet(nn.Module, MambaBase):
         attn_metadata = attn_metadata[self.prefix]
         assert isinstance(attn_metadata, GDNAttentionMetadata)
 
+        is_cache_all = attn_metadata.mamba_block_size > 0
         if (
             self.enable_packed_recurrent_decode
+            and not is_cache_all
             and attn_metadata.spec_sequence_masks is None
             and attn_metadata.num_prefills == 0
             and attn_metadata.num_decodes > 0
